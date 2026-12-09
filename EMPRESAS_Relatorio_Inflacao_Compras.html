@@ -56,6 +56,36 @@ details.cl{margin-top:22px}details.cl summary{list-style:none;cursor:pointer;dis
 #tw.fs.hz{inset:auto;top:0;left:100%;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:rotate(90deg);transform-origin:0 0}
 .hzbar{display:none}#tw.fs .hzbar{display:block;position:sticky;left:0;top:0;z-index:3;margin-bottom:6px}
 body.hzo #sh,body.hzo #sb{display:none!important}
+/* MENU LATERAL (HAMBÚRGUER) - NOVO */
+#btnHamburguer {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 12000;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: none;
+    background: #2c2c2c;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#btnHamburguer[hidden]{display:none}
+#sbOv{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:11000;display:none}#sbOv.on{display:block}
+#sidebar{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:82vw;background:var(--card);color:var(--tx);z-index:11500;transform:translateX(-105%);transition:transform .25s;box-shadow:3px 0 14px rgba(0,0,0,.3);padding:16px 0;overflow:auto}#sidebar.on{transform:none}
+#sidebar .sbh{font-weight:700;font-size:18px;padding:8px 20px 14px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+#sidebar a{display:block;padding:14px 20px;color:var(--tx);text-decoration:none;font-size:16px}#sidebar a.cur{background:var(--bd);font-weight:700}
+#v-vale>h1,#v-lista>h1{padding-left:54px;min-height:40px;display:flex;align-items:center}
+#v-lista{max-width:560px}#v-lista input[type=search]{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);width:100%}
+.sg1{display:block;width:100%;text-align:left;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}.sg1 small{display:block;color:var(--mu);font-size:12px}.sg1.nw{border-style:dashed;color:var(--ac)}
+.lrow{position:relative;border:1px solid var(--bd);border-radius:12px;padding:10px 40px 10px 12px;margin-bottom:8px;background:var(--card)}.lrow label{display:flex;gap:10px;align-items:flex-start;font-size:16px}.lrow input[type=checkbox]{width:22px;height:22px;flex:none}.lrow.dn{opacity:.6}.lrow.dn label span{text-decoration:line-through}
+.lx{position:absolute;top:8px;right:8px;border:none;background:none;color:var(--mu);font-size:18px;cursor:pointer}.lh{font-size:13px;color:var(--mu);margin:4px 0 0 32px}.lrow details{margin-left:32px;font-size:13px}.lhs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lhs span{border:1px solid var(--bd);border-radius:8px;padding:3px 7px;color:var(--mu)}.lhs b{display:block;color:var(--tx)}
+#lh2{margin-top:22px;padding-top:14px;border-top:3px solid var(--bd)}
 </style></head><body><main id="v-rel" hidden>
 <h1>Inflação nas compras de supermercado</h1>
 <p class="sub" id="sub"></p>
@@ -87,7 +117,7 @@ body.hzo #sh,body.hzo #sb{display:none!important}
 <a class="back" href="#rel">← Voltar ao relatório de inflação</a>
 <h1>Banco de dados das compras</h1>
 <p class="sub" id="dsub"></p>
-<div class="bar"><label class="m">Loja <select class="ljs" onchange="setLoja(this.value)"></select></label></div>
+<div class="bar"><label class="m">Loja <select class="ljs" onchange="setLoja(this.value)"></select></label><button onclick="delLoja()">🗑 Excluir loja</button></div>
 <div class="bar"><button class="pb pri" onclick="openAdd()">+ Adicionar cupom</button><button class="pb" onclick="expDb()">💾 Salvar banco de dados</button><label class="pb">📥 Carregar banco de dados<input type="file" accept=".json,application/json" hidden onchange="impDb(this.files[0]);this.value=''"></label></div>
 <div class="bar" id="dyr"></div><div class="bar" id="dtabs"></div><div class="bar"><input id="dq" type="search" placeholder="Buscar produto…" oninput="dDraw()"></div>
 <div class="info" id="dinfo"></div>
@@ -107,6 +137,22 @@ body.hzo #sh,body.hzo #sb{display:none!important}
 <div id="res"></div>
 <div class="bar" style="margin-top:14px"><a class="pb pri" href="#rel">Ver relatório de inflação</a></div>
 </main>
+<button id="btnHamburguer" onclick="toggleSidebar()" title="Menu" hidden>☰</button>
+<div id="sbOv" onclick="toggleSidebar(false)"></div>
+<nav id="sidebar"><div class="sbh">Menu</div>
+<a href="#vale">🛒 COMPARAR PREÇO</a>
+<a href="#rel">📊 Ver relatório de inflação</a>
+<a href="#banco">🗄️ Banco de dados das compras</a>
+<a href="#lista">📝 CRIAR LISTA DE COMPRA</a></nav>
+<main id="v-lista" hidden>
+<h1>LISTA DE COMPRA</h1>
+<p class="sub">Monte a lista, marque o que já pegou e veja o histórico de preços de cada item.</p>
+<div class="bar"><label class="m">Loja <select id="llj" class="ljs" onchange="vLoja(this.value);lReload()"></select></label></div>
+<div class="card"><input id="lq" type="search" placeholder="Pesquisar por nome ou código de barras" autocomplete="off" oninput="lSug()"><div id="lsg"></div></div>
+<h2 id="lh1"></h2><div id="lfal"></div>
+<h2 id="lh2"></h2><div id="lpeg"></div>
+<div class="bar" style="margin-top:14px"><button onclick="lClr(1)">Limpar já pegos</button><button onclick="lClr(0)">Limpar lista</button></div>
+</main>
 <dialog id="dlg"><button class="x" onclick="$('dlg').close()">✕ Fechar</button><div id="dl"></div></dialog>
 <script defer src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
@@ -114,8 +160,8 @@ const BASE=[{"d":"2026-01-03","cupom":[555.62,1.5,554.12],"itens":[["BANANA PRAT
 const $=id=>document.getElementById(id),ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const fx=(x,n)=>x.toLocaleString("pt-BR",{minimumFractionDigits:n,maximumFractionDigits:n}),pc=x=>(x>0?"+":"")+fx(x*100,1)+"%",rs=x=>"R$ "+fx(x,2);
 const cl=x=>Math.abs(x)<5e-4?"eq":x>0?"up":"dn",ar=x=>Math.abs(x)<5e-4?"= igual":(x>0?"▲ ":"▼ ")+pc(x),vd=x=>x>T?["INFLAÇÃO","up"]:x<-T?["DEFLAÇÃO","dn"]:["ESTABILIDADE","eq"];
-let SAVED=ld("cup",[]),FIXS=ld("fix2",null)||(()=>{const o=ld("fix",{});return Object.keys(o).length?{Sendas:o}:{}})(),LOJA=ld("loja","Sendas"),ITS=[],ALLM=false,VALL=ld("vall",false),hl=null,dy="all",per="all",tab="full",ord=0,showB=false,dk=0,dc=-1,dd=1;
-const BASE0="Sendas",st=c=>c.s||BASE0,kf=k=>ALLM?k:(FIXS[LOJA]||{})[k]||k,cpsAll=()=>[...BASE,...SAVED].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),cps=()=>cpsAll().filter(c=>st(c)==LOJA),lojas=()=>[...new Set([BASE0,...ld("lojas",[]),...SAVED.map(c=>c.s).filter(Boolean)])],nmo=(k,r,d)=>ALLM||LOJA!=BASE0?d:NAMES[k]||NAMES[r]||d,lb=(d,y)=>d.slice(8)+"/"+d.slice(5,7)+(y?"/"+d.slice(2,4):""),multi=cs=>cs.length>1&&cs[0].d.slice(0,4)!=cs[cs.length-1].d.slice(0,4);
+let SAVED=ld("cup",[]),FIXS=ld("fix2",null)||(()=>{const o=ld("fix",{});return Object.keys(o).length?{Sendas:o}:{}})(),LOJA=ld("loja","Sendas"),ITS=[],ALLM=false,VALL=ld("vall",false),hl=null,HID=ld("hid",[]),LISTA=ld("lista",[]),LSG=[],dy="all",per="all",tab="full",ord=0,showB=false,dk=0,dc=-1,dd=1;
+const BASE0="Sendas",st=c=>c.s||BASE0,kf=k=>ALLM?k:(FIXS[LOJA]||{})[k]||k,cpsAll=()=>[...BASE.filter(c=>!HID.includes(st(c))),...SAVED].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),cps=()=>cpsAll().filter(c=>st(c)==LOJA),lojas=()=>[...new Set([BASE0,...ld("lojas",[]),...SAVED.map(c=>c.s).filter(Boolean)])],nmo=(k,r,d)=>ALLM||LOJA!=BASE0?d:NAMES[k]||NAMES[r]||d,lb=(d,y)=>d.slice(8)+"/"+d.slice(5,7)+(y?"/"+d.slice(2,4):""),multi=cs=>cs.length>1&&cs[0].d.slice(0,4)!=cs[cs.length-1].d.slice(0,4);
 function sel(){const cs=cps();if(per=="all")return cs;if(per=="12m"){const t=new Date();t.setFullYear(t.getFullYear()-1);const l=t.toISOString().slice(0,10);return cs.filter(c=>c.d>l)}return cs.filter(c=>c.d.slice(0,4)==per)}
 function model(cs){const m=new Map;cs.forEach((c,j)=>c.itens.forEach(x=>{if(!x[6])return;const k=kf(x[6]);let i=m.get(k);if(!i){i={k,n:nmo(k,x[6],x[0]),b:(q=>/^(d|n):/.test(q)?"":q.length<=5?"PLU "+q:q)(k.split("|").pop()),p:Array(cs.length).fill(null),q:Array(cs.length).fill(0)};m.set(k,i)}if(i.p[j]==null)i.p[j]=x[3];i.q[j]+=x[1]}));return[...m.values()].map(i=>(i.c=i.p.filter(v=>v!=null).length,i)).sort((a,b)=>a.n.toLowerCase()<b.n.toLowerCase()?-1:1)}
 function stepsOf(its,n){const st=[];for(let a=0;a<n-1;a++){let A=0,B=0;const ch=[];its.forEach(i=>{const pa=i.p[a],pb=i.p[a+1];if(pa==null||pb==null)return;const q=(i.q[a]+i.q[a+1])/2;A+=q*pa;B+=q*pb;ch.push(pb/pa-1)});st.push(ch.length?{n:ch.length,cesta:B/A-1,up:ch.filter(c=>c>T).length,dn:ch.filter(c=>c<-T).length,eq:ch.filter(c=>Math.abs(c)<=T).length}:{n:0,cesta:0,up:0,dn:0,eq:0})}return st}
@@ -175,14 +221,40 @@ const dSrt=i=>{if(dc==i)dd=-dd;else{dc=i;dd=1}dDraw()};
 function delCup(){const e=dcs()[dk];if(!confirm("Excluir este cupom salvo?"))return;SAVED=SAVED.filter(c=>c!==e);sv("cup",SAVED);dk=0;all()}
 const all=()=>{render();dDraw()};
 // ---- páginas
-function ljUI(){const L=lojas();if(!L.includes(LOJA))LOJA=BASE0;document.querySelectorAll(".ljs").forEach(e=>{e.innerHTML=L.map(l=>`<option${l==LOJA?" selected":""}>${l}</option>`).join("")+`<option value="__new">＋ Nova loja…</option>`});const vl=$("vlj");if(vl)vl.innerHTML=`<option value="__all"${VALL?" selected":""}>Todas as lojas</option>`+L.map(l=>`<option${!VALL&&l==LOJA?" selected":""}>${l}</option>`).join("")}
+function ljUI(){const L=lojas();if(!L.includes(LOJA))LOJA=BASE0;document.querySelectorAll(".ljs").forEach(e=>{e.innerHTML=L.map(l=>`<option${l==LOJA?" selected":""}>${l}</option>`).join("")+`<option value="__new">＋ Nova loja…</option>`});["vlj","llj"].forEach(id=>{const vl=$(id);if(vl)vl.innerHTML=`<option value="__all"${VALL?" selected":""}>Todas as lojas</option>`+L.map(l=>`<option${!VALL&&l==LOJA?" selected":""}>${l}</option>`).join("")})}
 function setLoja(v){if(v=="__new"){v=(prompt("Nome da nova loja/empresa:")||"").trim();if(!v){ljUI();return}const ex=lojas().find(l=>l.toLowerCase()==v.toLowerCase());if(ex)v=ex;else sv("lojas",[...ld("lojas",[]),v])}LOJA=v;sv("loja",v);per="all";tab="full";hl=null;dy="all";dk=0;dc=-1;all();ljUI();if(window.vReload){vReload();$("res").innerHTML="";$("msg").textContent=""}}
 function modelAll(cs){const PB={},T2=cs.map(c=>({...c,itens:c.itens.map(x=>{if(!x[6])return x;const t=st(c),f=(FIXS[t]||{})[x[6]]||x[6],pl=/^\d{1,5}$/.test(f)||/^d:/.test(f),nm=t==BASE0?(NAMES[f]||NAMES[x[6]]||x[0]):x[0],k=pl?"n:"+x[0].toUpperCase().replace(/[^A-Z0-9]/g,""):f;if(pl&&/^\d/.test(f)&&!PB[k])PB[k]=f;return[nm,x[1],x[2],x[3],x[4],x[5],k]})}));ALLM=true;try{return model(T2).map(i=>(PB[i.k]&&(i.b="PLU "+PB[i.k]),i))}finally{ALLM=false}}
 function vLoja(v){if(v=="__all"){VALL=true;sv("vall",true);ljUI();vReload();$("res").innerHTML="";$("msg").textContent=""}else{VALL=false;sv("vall",false);setLoja(v)}}
 function hz(on){const t=$("tw"),pt=window.matchMedia&&matchMedia("(orientation:portrait)").matches,d=document.documentElement;t.classList.toggle("fs",on);t.classList.toggle("hz",on&&pt);document.body.classList.toggle("hzo",on);document.body.style.overflow=on?"hidden":"";
 if(on){if(d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape")).catch(()=>{})}else{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}}
 if(window.matchMedia)matchMedia("(orientation:portrait)").addEventListener("change",e=>{const t=$("tw");if(t.classList.contains("fs"))t.classList.toggle("hz",e.matches)});
-const V=["rel","db","vale"];function route(){const h=location.hash.slice(1),v=V.includes(h)?h:(h=="banco"?"db":"vale");V.forEach(x=>$("v-"+x).hidden=x!=v);if(v!="vale"&&window.vStop)vStop();if(v=="vale"&&window.vReload)vReload();if(window.updSb)updSb();scrollTo(0,0)}
+// ---- menu lateral, lista de compra e exclusão de loja
+function toggleSidebar(f){const on=f===undefined?!$("sidebar").classList.contains("on"):f;$("sidebar").classList.toggle("on",on);$("sbOv").classList.toggle("on",on)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function lModel(){const cs=VALL?cpsAll():cps(),my=multi(cs);return{cs,its:VALL?modelAll(cs):model(cs),lab:cs.map(c=>lb(c.d,my)+(VALL?" · "+st(c):""))}}
+function lSug(){const q=$("lq").value.trim(),box=$("lsg");if(!q){LSG=[];box.innerHTML="";return}
+const{its}=lModel(),cd=/^\d{2,}$/.test(q),nq=nz(q);LSG=its.filter(i=>cd?(i.b||"").replace(/\D/g,"").includes(q):nq&&nz(i.n).includes(nq)).slice(0,8);
+box.innerHTML=LSG.map((i,x)=>{const a=i.p.filter(v=>v!=null);return `<button class="sg1" onclick="lAdd(${x})">${esc(i.n)}<small>${i.b||"sem código"} · último ${rs(a[a.length-1])}</small></button>`}).join("")+`<button class="sg1 nw" onclick="lAddNew()">＋ Adicionar “${esc(q)}” como item novo</button>`}
+const lSave=()=>sv("lista",LISTA),lNew=(k,n,b)=>{LISTA.push({id:Date.now()+"_"+Math.floor(Math.random()*1e6),k,n,b,done:false});lSave();$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();$("lq").focus()};
+function lAdd(x){const i=LSG[x];if(i&&!LISTA.some(l=>l.k==i.k))lNew(i.k,i.n,i.b||"");else{$("lq").value="";$("lsg").innerHTML="";lRender()}}
+function lAddNew(){const q=$("lq").value.trim();if(q)lNew(null,q,"")}
+function lTog(id){const l=LISTA.find(x=>x.id==id);if(l){l.done=!l.done;lSave();lRender()}}
+function lDel(id){LISTA=LISTA.filter(x=>x.id!=id);lSave();lRender()}
+function lClr(m){if(m?!LISTA.some(l=>l.done):!LISTA.length)return;if(!confirm(m?"Remover da lista os itens já pegos?":"Limpar toda a lista?"))return;LISTA=m?LISTA.filter(l=>!l.done):[];lSave();lRender()}
+function lRender(){const{its,lab}=lModel(),by=new Map(its.map(i=>[i.k,i])),byN=new Map(its.map(i=>[nz(i.n),i]));
+const row=l=>{const i=(l.k&&by.get(l.k))||byN.get(nz(l.n)),a=i?i.p.map((p,j)=>p==null?null:[lab[j],p]).filter(Boolean):[];
+const h=a.length?(()=>{const v=a.map(x=>x[1]),av=v.reduce((s,x)=>s+x,0)/v.length;return `<div class="lh">Último <b>${rs(v[v.length-1])}</b> (${a[a.length-1][0]}) · mín ${rs(Math.min(...v))} · média ${rs(av)} · máx ${rs(Math.max(...v))}</div><details><summary>Histórico de preços (${a.length})</summary><div class="lhs">${a.map(x=>`<span>${x[0]}<b>${rs(x[1])}</b></span>`).join("")}</div></details>`})():`<div class="lh">Sem histórico de preço${VALL?"":" nesta loja"} (item novo)</div>`;
+return `<div class="lrow${l.done?" dn":""}"><label><input type="checkbox"${l.done?" checked":""} onchange="lTog('${l.id}')"><span>${esc(l.n)}${l.b?` <small class="m">${esc(l.b)}</small>`:""}</span></label><button class="lx" onclick="lDel('${l.id}')" title="Remover">✕</button>${h}</div>`};
+const f=LISTA.filter(l=>!l.done),g=LISTA.filter(l=>l.done);$("lh1").textContent=`Falta pegar (${f.length})`;
+$("lfal").innerHTML=f.length?f.map(row).join(""):`<p class="m">${LISTA.length?"Tudo certo: nada faltando! 🎉":"Lista vazia. Pesquise um produto acima para adicionar."}</p>`;
+$("lh2").textContent=`Já peguei (${g.length})`;$("lpeg").innerHTML=g.map(row).join("");$("lh2").hidden=$("lpeg").hidden=!g.length}
+function lReload(){ljUI();lRender()}
+function delLoja(){const nm=LOJA,n=cps().length,base=nm==BASE0&&BASE.length&&!HID.includes(BASE0);
+if(!confirm(`Tem certeza que deseja EXCLUIR a loja “${nm}”?\n\nTodos os ${n} cupons e as correções de código dessa loja serão apagados deste aparelho. Esta ação não pode ser desfeita.\n\nDica: use “Salvar banco de dados” antes, para guardar um backup.`))return;
+if(base&&!confirm(`Atenção: “${nm}” é a loja que já vem dentro do arquivo. Excluir vai ocultar os cupons dela neste aparelho. Confirmar mesmo assim?`))return;
+SAVED=SAVED.filter(c=>st(c)!=nm);sv("cup",SAVED);delete FIXS[nm];sv("fix2",FIXS);sv("lojas",ld("lojas",[]).filter(l=>l!=nm));if(nm==BASE0&&!HID.includes(BASE0)){HID.push(BASE0);sv("hid",HID)}
+setLoja(lojas().find(l=>l!=nm)||BASE0)}
+const V=["rel","db","vale","lista"];function route(){const h=location.hash.slice(1),v=V.includes(h)?h:(h=="banco"?"db":"vale");V.forEach(x=>$("v-"+x).hidden=x!=v);$("btnHamburguer").hidden=!(v=="vale"||v=="lista");toggleSidebar(false);document.querySelectorAll("#sidebar a").forEach(a=>a.classList.toggle("cur",a.getAttribute("href")=="#"+(v=="db"?"banco":v)));if(v!="vale"&&window.vStop)vStop();if(v=="vale"&&window.vReload)vReload();if(v=="lista")lReload();if(window.updSb)updSb();scrollTo(0,0)}
 addEventListener("hashchange",route);
 function editCode(ix){const i=ITS[ix],c=$("cd"+ix);if(!c)return;c.onclick=null;c.innerHTML=`<input id="ce" value="${/^d:/.test(i.k)?"":i.k}" inputmode="numeric" placeholder="só números" style="width:150px"> <button onclick="saveCode(${ix})">Salvar</button> <button onclick="render()">Cancelar</button>`;$("ce").focus()}
 function saveCode(ix){const i=ITS[ix],v=$("ce").value.replace(/\D/g,"");if(!v||v.length>14){alert("Digite só números (PLU ou código de barras).");return}const raws=new Set;cps().forEach(c=>c.itens.forEach(x=>{if(x[6]&&kf(x[6])==i.k)raws.add(x[6])}));const F=FIXS[LOJA]||(FIXS[LOJA]={});raws.forEach(r=>F[r]=v);sv("fix2",FIXS);all()}
@@ -230,10 +302,10 @@ try{if(!window.Tesseract)await loadJs("https://cdn.jsdelivr.net/npm/tesseract.js
 await frames(file,async(cv,i,n)=>{const r=await OCR.recognize(cv),p=parseText(r.data.text);fr.push(p.it);tt.push(p.tot);$("pg").value=(i+1)/(n+1);$("pgt").textContent=`Imagem ${i+1} de ${n+1}`})}catch(e){dl.innerHTML=`<h2>Não deu certo</h2><p class="m">${e.message||e}</p><button onclick="openAdd()">Tentar de novo</button>`;return}
 if(stopAdd)return;const kn=knownMap(),rows=dedupe(merge(fr).map(v=>pickSlot(v,kn))),tot={};["total","desc","pagar","d"].forEach(k=>{const a=tt.map(t=>t[k]).filter(x=>x!=null&&x==x);if(a.length)tot[k]=k=="d"?mode(a):+mode(a)});
 RV={rows,tot,d:tot.d||new Date().toISOString().slice(0,10)};if(!rows.length){dl.innerHTML=`<h2>Não encontrei itens</h2><p class="m">Grave de novo com o cupom bem iluminado, rolando devagar.</p><button onclick="openAdd()">Tentar de novo</button>`;return}rv()}
-function manual(){RV={rows:[{code:"",desc:"",q:1,u:NaN,t:NaN,un:"Un",ds:0}],tot:{},d:new Date().toISOString().slice(0,10),man:1};rv()}
+function manual(){RV={rows:[{code:"",desc:"",q:1,u:NaN,t:NaN,un:"Un",ds:0}],tot:{},d:new Date().toISOString().slice(0,10),man:1};rv(0)}
 function findCode(c){if(!c)return null;for(const x of cps().flatMap(k=>k.itens))if(x[6]&&kf(x[6])==c)return{d:x[0],un:x[2]};if(c.length>5)for(const k of cpsAll()){if(st(k)==LOJA)continue;const f=FIXS[st(k)]||{};for(const x of k.itens)if(x[6]&&(f[x[6]]||x[6])==c)return{d:x[0],un:x[2]}}return null}
 function codeSet(i,v){const r=RV.rows[i];r.code=v.replace(/\D/g,"");const f=findCode(r.code);if(f){r.desc=f.d;r.un=f.un;const d=$("dc"+i),u=$("un"+i);if(d)d.value=f.d;if(u)u.value=f.un}}
-function rv(){$("dl").innerHTML=`<h2>${RV.man?"Inserir cupom manualmente":"Conferir cupom"} · ${LOJA}</h2><div class="bar"><label class="m">Data da compra <input type="date" id="rd" value="${RV.d}" onchange="RV.d=this.value"></label></div><p id="rs" class="m"></p><div class="tw" style="max-height:50vh;overflow:auto"><table style="min-width:780px"><thead><tr><th>Cód.</th><th>Descrição</th><th>Qtde</th><th>Un</th><th>Unit</th><th>Total</th><th>Desc.</th><th></th></tr></thead><tbody>${RV.rows.map((r,i)=>`<tr id="r${i}"><td><input class="nm" style="width:120px" inputmode="numeric" value="${r.code||""}" onchange="codeSet(${i},this.value)"></td><td><input id="dc${i}" value="${r.desc}" placeholder="Produto (preenche pelo código)" onchange="RV.rows[${i}].desc=this.value"></td><td><input class="nm" inputmode="decimal" value="${isNaN(r.q)?"":r.q}" onchange="rvSet(${i},'q',this.value)"></td><td><select id="un${i}" onchange="RV.rows[${i}].un=this.value">${["Un","Kg","PC","Pt","La","Bd","Fr","Cx","Am"].map(u=>`<option${u==r.un?" selected":""}>${u}</option>`).join("")}</select></td>${["u","t","ds"].map(k=>`<td><input class="nm" id="${k}${i}" inputmode="decimal" value="${isNaN(r[k])?"":r[k]}" onchange="rvSet(${i},'${k}',this.value)"></td>`).join("")}<td><button onclick="RV.rows.splice(${i},1);rv()">✕</button></td></tr>`).join("")}</tbody></table></div><div class="bar" style="margin-top:10px"><button class="pb pri" onclick="saveCup()">Salvar cupom</button><button onclick="RV.rows.push({code:'',desc:'',q:1,u:NaN,t:NaN,un:'Un',ds:0});rv()">+ Linha</button><button onclick="$('dlg').close()">Cancelar</button></div>`;RV.rows.forEach((r,i)=>mark(i));sumRv()}
+function rv(f){$("dl").innerHTML=`<h2>${RV.man?"Inserir cupom manualmente":"Conferir cupom"} · ${LOJA}</h2><div class="bar"><label class="m">Data da compra <input type="date" id="rd" value="${RV.d}" onchange="RV.d=this.value"></label></div><p id="rs" class="m"></p><div class="tw" style="max-height:50vh;overflow:auto"><table style="min-width:780px"><thead><tr><th>Cód.</th><th>Descrição</th><th>Qtde</th><th>Un</th><th>Unit</th><th>Total</th><th>Desc.</th><th></th></tr></thead><tbody>${RV.rows.map((r,i)=>`<tr id="r${i}"><td><input class="nm" style="width:120px" id="cc${i}" inputmode="numeric" value="${r.code||""}" onchange="codeSet(${i},this.value)"></td><td><input id="dc${i}" value="${r.desc}" placeholder="Produto (preenche pelo código)" onchange="RV.rows[${i}].desc=this.value"></td><td><input class="nm" inputmode="decimal" value="${isNaN(r.q)?"":r.q}" onchange="rvSet(${i},'q',this.value)"></td><td><select id="un${i}" onchange="RV.rows[${i}].un=this.value">${["Un","Kg","PC","Pt","La","Bd","Fr","Cx","Am"].map(u=>`<option${u==r.un?" selected":""}>${u}</option>`).join("")}</select></td>${["u","t","ds"].map(k=>`<td><input class="nm" id="${k}${i}" inputmode="decimal" value="${isNaN(r[k])?"":r[k]}" onchange="rvSet(${i},'${k}',this.value)"></td>`).join("")}<td><button onclick="RV.rows.splice(${i},1);rv()">✕</button></td></tr>`).join("")}</tbody></table></div><div class="bar" style="margin-top:10px"><button class="pb pri" onclick="saveCup()">Salvar cupom</button><button onclick="RV.rows.push({code:'',desc:'',q:1,u:NaN,t:NaN,un:'Un',ds:0});rv(RV.rows.length-1)">+ Linha</button><button onclick="$('dlg').close()">Cancelar</button></div>`;RV.rows.forEach((r,i)=>mark(i));sumRv();if(f!=null){const e=$("cc"+f);if(e){e.focus();if(e.scrollIntoView)e.scrollIntoView({block:"nearest"})}}}
 function mark(i){const r=RV.rows[i],e=$("r"+i);if(e)e.style.background=okv(r)?"":"var(--upb)"}
 function rvSet(i,k,v){const r=RV.rows[i];r[k]=k=="ds"&&!v?0:fnum(String(v).replace(",","."));if((k=="q"||k=="u")&&r.q>0&&r.u>0){r.t=Math.round(r.q*r.u*100)/100;const e=$("t"+i);if(e)e.value=r.t}mark(i);sumRv()}
 function sumRv(){const t=RV.rows.reduce((s,r)=>s+(r.t||0),0),d=RV.rows.reduce((s,r)=>s+(r.ds||0),0),bad=RV.rows.filter(r=>!okv(r)).length;let m=`${RV.rows.length} itens · total R$ ${fx(t,2)} · descontos R$ ${fx(d,2)}`;
