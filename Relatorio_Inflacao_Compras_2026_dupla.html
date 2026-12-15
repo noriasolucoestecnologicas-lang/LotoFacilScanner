@@ -160,6 +160,7 @@ body.hzo #btnHamburguer{display:none}
 <div class="card"><input id="lq" type="search" placeholder="Pesquisar por nome ou código de barras" autocomplete="off" oninput="lSug()"><div id="lsg"></div></div>
 <h2 id="lh1"></h2><div id="lfal"></div>
 <h2 id="lh2"></h2><div id="lpeg"></div>
+<style>#lh1,#lh2{padding:10px 14px;border-radius:10px;background:var(--ac);color:var(--bg)}#lh2{margin-top:40px;background:var(--dn)}#lpeg{padding:8px;border:3px solid var(--dn);border-radius:14px;background:var(--dnb)}#lpeg[hidden]{display:none}</style>
 <div class="bar" style="margin-top:14px"><button onclick="lClr(1)">Limpar já pegos</button><button onclick="lClr(0)">Limpar lista</button></div>
 </main>
 <main id="v-nomes" hidden>
@@ -179,6 +180,9 @@ body.hzo #btnHamburguer{display:none}
 .dpp{border:1px solid var(--bd);border-radius:10px;padding:6px 8px;font-size:13px}
 .dpp.min{background:var(--dnb);border:2px solid var(--dn);font-weight:700}
 .dpp b{display:block;font-size:17px}
+.dph{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--ac);color:var(--bg);font-size:18px}
+.dpg{margin-top:18px}.dpg h3{font-size:14px;margin:14px 0 8px}
+.dpg.ok{margin-top:40px;padding:10px;border:3px solid var(--dn);border-radius:16px;background:var(--dnb)}.dpg.ok .dph{background:var(--dn)}
 #dpst{font-size:13px;margin:0 0 10px}#dprep td,#dprep th{position:static}#dprep table{min-width:0}
 </style>
 <main id="v-dupla" hidden>
@@ -186,7 +190,7 @@ body.hzo #btnHamburguer{display:none}
 <div id="dpin">
 <p class="sub">Cada pessoa usa o próprio celular. Quem informar o menor preço fica em destaque.</p>
 <div class="card"><label>Seu nome<input id="dpnome" maxlength="20"></label><label>Mercado onde você está<input id="dpmerc" maxlength="30"></label></div>
-<div class="card"><p><b>Começar com a minha lista</b></p><button class="pb pri" onclick="dpCriar()">Criar compra e convidar</button></div>
+<div class="card"><p><b>Começar com a minha lista</b></p><div id="dpprev"></div><button class="pb pri" onclick="dpCriar()">Criar compra e convidar</button></div>
 <div class="card"><p><b>Fui convidado</b></p><label>Código da compra<input id="dpcod" maxlength="8" autocapitalize="characters" autocomplete="off"></label><button class="pb" onclick="dpEntrar()">Entrar na compra</button></div>
 </div>
 <div id="dproom" hidden>
@@ -279,7 +283,7 @@ function lModel(){const cs=VALL?cpsAll():cps(),my=multi(cs);return{cs,its:VALL?m
 function lSug(){LPEND=null;const q=$("lq").value.trim(),box=$("lsg");if(!q){LSG=[];box.innerHTML="";return}
 const{its}=lModel(),cd=/^\d{2,}$/.test(q),nq=nz(q);LSG=its.filter(i=>cd?(i.b||"").replace(/\D/g,"").includes(q):nq&&nmz(q).split(/\s+/).every(w=>mm(i.n,w))).slice(0,8);
 box.innerHTML=LSG.map((i,x)=>{const a=i.p.filter(v=>v!=null);return `<button class="sg1" onclick="lAdd(${x})">${esc(i.n)}<small>${i.b||"sem código"} · último ${rs(a[a.length-1])}</small></button>`}).join("")+`<button class="sg1 nw" onclick="lAddNew()">＋ Adicionar “${esc(q)}” como item novo</button>`}
-const lSave=()=>sv("lista",LISTA),lNew=(k,n,b,q)=>{LISTA.push({id:Date.now()+"_"+Math.floor(Math.random()*1e6),k,n,b,q:q>0?q:1,done:false});lSave();$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();$("lq").focus()};
+const lSave=()=>(sv("lista",LISTA),window.dpSync&&dpSync()),lNew=(k,n,b,q)=>{LISTA.push({id:Date.now()+"_"+Math.floor(Math.random()*1e6),k,n,b,q:q>0?q:1,done:false});lSave();$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();$("lq").focus()};
 function lAdd(x){const i=LSG[x];if(!i)return;if(LISTA.some(l=>l.k==i.k)){$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();return}lAsk(i.k,i.n,i.b||"")}
 function lAsk(k,n,b){LPEND={k,n,b};$("lsg").innerHTML=`<div class="lask"><div><b>${esc(n)}</b>${b?` <small class="m">${esc(b)}</small>`:""}</div><label class="m">Quantidade <input id="lqn" class="lqi" value="1" inputmode="decimal" onkeydown="if(event.key=='Enter')lOk()"></label><div class="bar"><button class="pb pri" onclick="lOk()">Adicionar à lista</button><button onclick="lCancel()">Cancelar</button></div></div>`;const e=$("lqn");e.focus();if(e.select)e.select()}
 function lOk(){if(!LPEND)return;const p=LPEND,q=fnum($("lqn").value);LPEND=null;lNew(p.k,p.n,p.b,q>0?q:1)}
@@ -466,7 +470,7 @@ function connect(){
  if(cli||!S)return;
  if(!window.mqtt){$("dpst").textContent="🔴 Não foi possível carregar a conexão. Verifique a internet e recarregue a página.";return}
  const c=cli=mqtt.connect(BROKER,{reconnectPeriod:3000,queueQoSZero:false});
- c.on("connect",()=>{if(c!==cli)return;on=true;c.subscribe(topo()+"#",{qos:1});status();setTimeout(()=>{if(S&&c===cli)Object.keys(S.pend).forEach(send)},1500)});
+ c.on("connect",()=>{if(c!==cli)return;on=true;c.subscribe(topo()+"#",{qos:1});status();setTimeout(()=>{if(S&&c===cli){Object.keys(S.pend).forEach(send);S.ready=1;sync();draw()}},1500)});
  c.on("close",()=>{if(c===cli){on=false;status()}});
  c.on("message",(t,m)=>{if(!S||c!==cli||!t.startsWith(topo()))return;const k=t.slice(topo().length);let o;try{o=JSON.parse(m)}catch(e){return}
   if(!/^([idm]\/[\w-]+|p\/[\w-]+\/\w+)$/.test(k)||!o||typeof o.ts!="number")return;
@@ -474,12 +478,24 @@ function connect(){
 }
 function eu(){const nome=$("dpnome").value.trim(),mercado=$("dpmerc").value.trim();if(!nome||!mercado){alert("Preencha seu nome e o mercado.");return null}sv("dp_eu",{nome,mercado});return{nome,mercado}}
 function entrar(code){S={code,db:{},pend:{}};els={};$("dps").innerHTML=""}
-function addItem(id,l){S.db["i/"+id]={n:l.n,b:l.b||"",q:l.q||1,ts:Date.now()};S.pend["i/"+id]=1}
+const nome=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function previa(){const f=ld("lista",[]).filter(l=>!l.done);$("dpprev").innerHTML=f.length?`<ul>${f.map(l=>`<li>${esc(l.n)} × ${l.q||1}</li>`).join("")}</ul>`:'<p class="m">Sua lista ainda está vazia.</p>'}
+function sync(){
+ if(!S||!S.ready)return;const map=S.map||(S.map={}),lista=ld("lista",[]),usados=new Set(Object.values(map).map(x=>x.r));
+ lista.forEach(l=>{const m=map[l.id],q=l.q||1;
+  if(!m){if(l.done)return;
+   const igual=Object.keys(S.db).find(k=>k[0]=="i"&&!S.db[k].del&&!usados.has(k.slice(2))&&nome(S.db[k].n)==nome(l.n));
+   const r=igual?igual.slice(2):PID+"-"+l.id;map[l.id]={r,q,meu:!igual};usados.add(r);if(!igual)put("i/"+r,{n:l.n,b:l.b||"",q})}
+  else if(m.q!=q){m.q=q;const it=S.db["i/"+m.r];if(it&&!it.del)put("i/"+m.r,{...it,q})}});
+ Object.keys(map).forEach(id=>{if(lista.some(l=>l.id==id))return;const m=map[id],it=S.db["i/"+m.r],d=S.db["d/"+m.r];
+  delete map[id];if(m.meu&&it&&!it.del&&!(d&&d.by))put("i/"+m.r,{...it,del:1})});
+ save()}
+window.dpSync=()=>{sync();previa()};
 function semLista(){if(confirm("Sua lista está vazia. Cadastre os itens da lista primeiro.\n\nOK para ir à tela de fazer a lista."))location.hash="lista"}
 
 window.dpBotao=()=>{if(!S&&!LISTA.some(l=>!l.done))semLista();else location.hash="dupla"};
 window.dpCriar=()=>{LISTA=ld("lista",[]);const its=LISTA.filter(l=>!l.done);if(!its.length)return semLista();const me=eu();if(!me)return;
- entrar(rnd(8));its.forEach((l,x)=>addItem(PID+"-"+x,l));put("m/"+PID,me);connect();dpOpen()};
+ entrar(rnd(8));S.ready=1;sync();put("m/"+PID,me);connect();dpOpen()};
 window.dpEntrar=()=>{const c=$("dpcod").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!=8)return alert("O código tem 8 caracteres.");const me=eu();if(!me)return;
  entrar(c);put("m/"+PID,me);connect();dpOpen()};
 window.dpSair=()=>{if(!confirm("Sair desta compra neste celular?"))return;const c=cli;cli=null;on=false;if(c)c.end();S=null;sv("dp_sala",null);dpOpen()};
@@ -509,11 +525,11 @@ function card(id){
  e.querySelector(".x").onclick=()=>{if(confirm("Remover este item para todos?"))put("i/"+id,{...S.db["i/"+id],del:1})};
  return els[id]=e}
 
-const SEC=[["meu","Pegue aqui: seu preço é o menor"],["outro","Fica com a outra pessoa: menor preço lá"],["falta","Para comparar"],["feito","Já pegos"]];
+const SEC=[["meu","Pegue aqui: seu preço é o menor"],["outro","Fica com a outra pessoa: menor preço lá"],["falta","Para comparar"],["feito",""]];
 function draw(){
  if(!S||$("v-dupla").hidden)return;
  const box=$("dps");
- if(!box.children.length)box.innerHTML=SEC.map(([k,t])=>`<section id="dps-${k}"><h2>${t} <span></span></h2><div></div></section>`).join("");
+ if(!box.children.length){const sec=([k,t])=>`<section id="dps-${k}">${t?`<h3>${t} <span></span></h3>`:""}<div></div></section>`;box.innerHTML=`<div class="dpg"><h2 class="dph">🛒 Falta pegar <span></span></h2>${SEC.slice(0,3).map(sec).join("")}</div><div class="dpg ok"><h2 class="dph">✅ Já pegos <span></span></h2>${sec(["feito",""])}</div>`}
  const gente=Object.keys(S.db).filter(k=>k[0]=="m").map(k=>k.slice(2));
  $("dpquem").textContent=gente.map(p=>pessoa(p).nome+" ("+pessoa(p).mercado+")").join(" · ");
  Object.keys(S.db).filter(k=>k[0]=="i").sort().forEach(k=>{
@@ -524,9 +540,10 @@ function draw(){
   e.querySelector(".n").textContent=it.n;e.querySelector(".q").textContent="× "+(it.q||1);
   e.querySelector(".dpps").innerHTML=gente.map(p=>{const x=ps.find(y=>y.pid==p),m=x&&ps.length>1&&x.v==min;return `<div class="dpp${m?" min":""}">${esc(p==PID?"Você":pessoa(p).nome)} · ${esc(pessoa(p).mercado)}<b>${money(x&&x.v)}</b>${m?"Menor preço":""}</div>`}).join("")+(feito?`<div class="dpp">Pego por ${esc(pessoa(d.by).nome)}<b>${rs(+d.v||0)}</b></div>`:"");
   const inp=e.querySelector("input");if(document.activeElement!==inp)inp.value=meu?rs(meu.v):"";
-  e.querySelector("label").hidden=!!feito;e.querySelector(".a").textContent=feito?"Desfazer":"Peguei o item";
+  e.querySelector("label").hidden=!!feito;e.querySelector(".a").textContent=feito?"Desfazer":"Peguei o item";e.querySelector(".a").className=(sec=="meu"?"pb pri":"")+" a";
   const dest=box.querySelector("#dps-"+sec+">div");if(e.parentNode!==dest&&document.activeElement!==inp)dest.appendChild(e)});
- box.querySelectorAll("section").forEach(s=>{const n=s.lastElementChild.children.length;s.hidden=!n;s.querySelector("span").textContent="("+n+")"});
+ box.querySelectorAll("section").forEach(s=>{const n=s.lastElementChild.children.length,t=s.querySelector("h3 span");s.hidden=!n;if(t)t.textContent="("+n+")"});
+ box.querySelectorAll(".dpg").forEach(g=>g.querySelector(".dph span").textContent="("+g.querySelectorAll(".dpi").length+")");
  report();status()}
 
 function report(){
@@ -536,14 +553,14 @@ function report(){
   por[d.by]=(por[d.by]||0)+g;linhas.push(`<tr><td>${esc(it.n)}</td><td>${esc(pessoa(d.by).mercado)}</td><td>${rs(g)}</td><td>${rs(ec)}</td></tr>`)});
  $("dprep").innerHTML=linhas.length?`<div class="k">Economia até agora</div><div class="v">${rs(eco)}</div><div>Total gasto: <b>${rs(gasto)}</b>${perdeu?` · Pago acima do menor preço: <b>${rs(perdeu)}</b>`:""}</div><div class="m">${Object.entries(por).map(([p,g])=>esc(pessoa(p).nome)+": "+rs(g)).join(" · ")}</div><div style="overflow-x:auto"><table><tr><th>Item</th><th>Mercado</th><th>Pago</th><th>Economia</th></tr>${linhas.join("")}</table></div>`:'<p class="m">A economia aparece quando o primeiro item for pego.</p>'}
 
-window.dpOpen=()=>{$("dpin").hidden=!!S;$("dproom").hidden=!S;
+window.dpOpen=()=>{previa();$("dpin").hidden=!!S;$("dproom").hidden=!S;
  const me=ld("dp_eu",{});if(!$("dpnome").value)$("dpnome").value=me.nome||"";if(!$("dpmerc").value)$("dpmerc").value=me.mercado||"";
  if(S){$("dpc").textContent=S.code;connect();draw();status()}else{els={};$("dps").innerHTML=""}};
 
 addEventListener("DOMContentLoaded",()=>{const c=new URLSearchParams(location.search).get("sala");
  if(c&&(!S||S.code!=c.toUpperCase())){if(S){S=null;sv("dp_sala",null)}$("dpcod").value=c;if(location.hash!="#dupla")location.hash="dupla"}
  if(c)history.replaceState(null,"",location.pathname+"#dupla");
- if(location.hash=="#dupla"){route();dpOpen()}});
+ if(location.hash=="#dupla"){route();dpOpen()}else connect()});
 })();
 </script>
 </body></html>
