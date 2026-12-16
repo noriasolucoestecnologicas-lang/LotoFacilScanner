@@ -126,6 +126,7 @@ body.hzo #btnHamburguer{display:none}
 <p class="sub" id="dsub"></p>
 <div class="bar"><label class="m">Loja <select class="ljs" onchange="setLoja(this.value)"></select></label><button onclick="delLoja()">🗑 Excluir loja</button></div>
 <div class="bar"><button class="pb pri" onclick="openAdd()">+ Adicionar cupom</button><button class="pb" onclick="expDb()">💾 Salvar banco de dados</button><label class="pb">📥 Carregar banco de dados<input type="file" accept=".json,application/json" hidden onchange="impDb(this.files[0]);this.value=''"></label></div>
+<p class="sub">O arquivo salvo inclui os cupons, as correções de código, as edições de cupons e a lista de NOMES E ABREVIAÇÕES. Ao carregar em outro aparelho, tudo isso vem junto.</p>
 <div class="bar" id="dyr"></div><div class="bar" id="dtabs"></div><div class="bar"><input id="dq" type="search" placeholder="Buscar produto…" oninput="dDraw()"></div>
 <div class="info" id="dinfo"></div>
 <div class="tw"><table><thead id="dth"></thead><tbody id="dtb"></tbody></table></div>
@@ -184,6 +185,13 @@ body.hzo #btnHamburguer{display:none}
 .dpg{margin-top:18px}.dpg h3{font-size:14px;margin:14px 0 8px}
 .dpg.ok{margin-top:40px;padding:10px;border:3px solid var(--dn);border-radius:16px;background:var(--dnb)}.dpg.ok .dph{background:var(--dn)}
 #dpst{font-size:13px;margin:0 0 10px}#dprep td,#dprep th{position:static}#dprep table{min-width:0}
+#dpchat{position:fixed;right:14px;bottom:14px;z-index:900}
+#dpcb{position:relative;width:56px;height:56px;border-radius:50%;border:none;background:var(--ac);color:var(--bg);font-size:26px;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer}
+#dpbd{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d93025;color:#fff;font:700 12px/20px sans-serif;font-style:normal;text-align:center;box-sizing:border-box}#dpbd[hidden],#dpcb[hidden]{display:none}
+#dpcp{width:min(92vw,340px);max-height:60vh;display:flex;flex-direction:column;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.35);overflow:hidden}#dpcp[hidden]{display:none}
+.dpch{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--ac);color:var(--bg)}.dpch button{border:none;background:none;color:inherit;font-size:20px;cursor:pointer}
+#dpcm{flex:1;overflow:auto;padding:10px;min-height:120px;max-height:36vh}.cm{max-width:85%;padding:6px 10px;border-radius:12px;margin-bottom:6px;font-size:14px;word-wrap:break-word}.cm small{display:block;font-size:11px;color:var(--mu)}.cm.me{margin-left:auto;background:var(--ac);color:var(--bg)}.cm.me small{color:inherit;opacity:.8}.cm.ot{background:var(--bd)}
+.dpcf{display:flex;gap:6px;padding:8px;border-top:1px solid var(--bd)}.dpcf input{flex:1;min-width:0}
 </style>
 <main id="v-dupla" hidden>
 <h1>Compra em dupla</h1>
@@ -200,6 +208,8 @@ body.hzo #btnHamburguer{display:none}
 <div class="bar"><input id="dpnovo" placeholder="Adicionar item à compra" style="flex:1;width:auto"><button onclick="dpAdd()">Adicionar</button></div>
 <div id="dps"></div>
 <h2>Relatório de economia</h2><div class="card" id="dprep"></div>
+<div id="dpchat"><button id="dpcb" onclick="dpChat(true)" title="Mensagens">💬<i id="dpbd" hidden></i></button>
+<div id="dpcp" hidden><div class="dpch"><b>Conversa</b><button onclick="dpChat(false)" title="Fechar">✕</button></div><div id="dpcm"></div><div class="dpcf"><input id="dpct" maxlength="300" placeholder="Escreva uma mensagem" autocomplete="off" onkeydown="if(event.key=='Enter')dpEnviar()"><button class="pb pri" onclick="dpEnviar()">Enviar</button></div></div></div>
 </div>
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -457,7 +467,7 @@ ljUI();all();route();
 const BROKER="wss://broker.hivemq.com:8884/mqtt",ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>ABC[x%ABC.length]).join("");
 const PID=ld("dp_pid",null)||rnd(6);sv("dp_pid",PID);
-let S=ld("dp_sala",null),cli=null,on=false,els={};
+let S=ld("dp_sala",null),cli=null,on=false,els={},chatOpen=false;
 const topo=()=>"inflcompras/v1/"+S.code+"/";
 const save=()=>sv("dp_sala",S);
 const money=v=>v>0?rs(v):"—";
@@ -473,8 +483,8 @@ function connect(){
  c.on("connect",()=>{if(c!==cli)return;on=true;c.subscribe(topo()+"#",{qos:1});status();setTimeout(()=>{if(S&&c===cli){Object.keys(S.pend).forEach(send);S.ready=1;sync();draw()}},1500)});
  c.on("close",()=>{if(c===cli){on=false;status()}});
  c.on("message",(t,m)=>{if(!S||c!==cli||!t.startsWith(topo()))return;const k=t.slice(topo().length);let o;try{o=JSON.parse(m)}catch(e){return}
-  if(!/^([idm]\/[\w-]+|p\/[\w-]+\/\w+)$/.test(k)||!o||typeof o.ts!="number")return;
-  if(S.db[k]&&S.db[k].ts>=o.ts)return;S.db[k]=o;delete S.pend[k];save();draw()});
+  if(!/^([idmc]\/[\w-]+|p\/[\w-]+\/\w+)$/.test(k)||!o||typeof o.ts!="number")return;
+  if(S.db[k]&&S.db[k].ts>=o.ts)return;S.db[k]=o;delete S.pend[k];save();draw();if(k[0]=="c")chat()});
 }
 function eu(){const nome=$("dpnome").value.trim(),mercado=$("dpmerc").value.trim();if(!nome||!mercado){alert("Preencha seu nome e o mercado.");return null}sv("dp_eu",{nome,mercado});return{nome,mercado}}
 function entrar(code){S={code,db:{},pend:{}};els={};$("dps").innerHTML=""}
@@ -498,7 +508,7 @@ window.dpCriar=()=>{LISTA=ld("lista",[]);const its=LISTA.filter(l=>!l.done);if(!
  entrar(rnd(8));S.ready=1;sync();put("m/"+PID,me);connect();dpOpen()};
 window.dpEntrar=()=>{const c=$("dpcod").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!=8)return alert("O código tem 8 caracteres.");const me=eu();if(!me)return;
  entrar(c);put("m/"+PID,me);connect();dpOpen()};
-window.dpSair=()=>{if(!confirm("Sair desta compra neste celular?"))return;const c=cli;cli=null;on=false;if(c)c.end();S=null;sv("dp_sala",null);dpOpen()};
+window.dpSair=()=>{if(!confirm("Sair desta compra neste celular?"))return;const c=cli;cli=null;on=false;if(c)c.end();S=null;sv("dp_sala",null);chatOpen=false;$("dpcp").hidden=true;$("dpcb").hidden=false;dpOpen()};
 window.dpConvidar=()=>{const link=/^http/.test(location.protocol)?location.href.split(/[?#]/)[0]+"?sala="+S.code+"#dupla":"";
  const text=`Vamos fazer a compra juntos! Código: ${S.code}${link?"\n"+link:""}`;
  if(navigator.share)navigator.share({text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert("Convite copiado."));else prompt("Copie o convite:",text)};
@@ -515,10 +525,10 @@ function pegar(id){const ps=precos(id),meu=ps.find(x=>x.pid==PID);
  put("d/"+id,{by:PID,v:meu.v,q:+it.q||1,max:ref,min})}
 
 function card(id){
- const e=document.createElement("div");e.className="card dpi";
+ const e=document.createElement("div");e.className="card dpi";e.dataset.id=id;
  e.innerHTML=`<b class="n"></b> <span class="m q"></span><div class="dpps"></div><label>Preço no seu mercado (por unidade ou kg)<input inputmode="numeric" placeholder="R$ 0,00"></label><div class="bar"><button class="pb pri a"></button><button class="x">Remover</button></div>`;
  const inp=e.querySelector("input");let tm;
- const enviar=()=>{clearTimeout(tm);if(!S||els[id]!==e)return;const v=cents(inp.value),old=S.db["p/"+id+"/"+PID];if(v!=(old?old.v:0))put("p/"+id+"/"+PID,{v})};
+ const enviar=()=>{clearTimeout(tm);if(!S||els[id]!==e)return;const v=cents(inp.value),old=S.db["p/"+id+"/"+PID];if(v!=(old?old.v:0))put("p/"+id+"/"+PID,{v,t0:(old&&(old.t0||old.ts))||Date.now()})};
  inp.oninput=()=>{const v=cents(inp.value);inp.value=v?rs(v):"";clearTimeout(tm);tm=setTimeout(enviar,900)};
  inp.onchange=enviar;inp.onkeydown=ev=>{if(ev.key=="Enter")inp.blur()};inp.onblur=()=>setTimeout(draw,200);
  e.querySelector(".a").onclick=()=>{enviar();S.db["d/"+id]&&S.db["d/"+id].by?put("d/"+id,{by:null}):pegar(id)};
@@ -542,9 +552,10 @@ function draw(){
   const inp=e.querySelector("input");if(document.activeElement!==inp)inp.value=meu?rs(meu.v):"";
   e.querySelector("label").hidden=!!feito;e.querySelector(".a").textContent=feito?"Desfazer":"Peguei o item";e.querySelector(".a").className=(sec=="meu"?"pb pri":"")+" a";
   const dest=box.querySelector("#dps-"+sec+">div");if(e.parentNode!==dest&&document.activeElement!==inp)dest.appendChild(e)});
+ box.querySelectorAll("section>div").forEach(ordenar);
  box.querySelectorAll("section").forEach(s=>{const n=s.lastElementChild.children.length,t=s.querySelector("h3 span");s.hidden=!n;if(t)t.textContent="("+n+")"});
  box.querySelectorAll(".dpg").forEach(g=>g.querySelector(".dph span").textContent="("+g.querySelectorAll(".dpi").length+")");
- report();status()}
+ chat();report();status()}
 
 function report(){
  let gasto=0,eco=0,perdeu=0;const por={},linhas=[];
@@ -553,6 +564,17 @@ function report(){
   por[d.by]=(por[d.by]||0)+g;linhas.push(`<tr><td>${esc(it.n)}</td><td>${esc(pessoa(d.by).mercado)}</td><td>${rs(g)}</td><td>${rs(ec)}</td></tr>`)});
  $("dprep").innerHTML=linhas.length?`<div class="k">Economia até agora</div><div class="v">${rs(eco)}</div><div>Total gasto: <b>${rs(gasto)}</b>${perdeu?` · Pago acima do menor preço: <b>${rs(perdeu)}</b>`:""}</div><div class="m">${Object.entries(por).map(([p,g])=>esc(pessoa(p).nome)+": "+rs(g)).join(" · ")}</div><div style="overflow-x:auto"><table><tr><th>Item</th><th>Mercado</th><th>Pago</th><th>Economia</th></tr>${linhas.join("")}</table></div>`:'<p class="m">A economia aparece quando o primeiro item for pego.</p>'}
 
+const t0=id=>{const a=Object.keys(S.db).filter(k=>k.startsWith("p/"+id+"/")&&+S.db[k].v>0).map(k=>S.db[k].t0||S.db[k].ts);return a.length?Math.min(...a):9e15};
+function ordenar(c){if(!S)return;const nm=id=>nome((S.db["i/"+id]||{}).n||"");[...c.children].sort((a,b)=>t0(a.dataset.id)-t0(b.dataset.id)||(nm(a.dataset.id)<nm(b.dataset.id)?-1:1)).forEach((el,i)=>{if(c.children[i]!==el&&!el.contains(document.activeElement))c.insertBefore(el,c.children[i])})}
+window.dpOrdenar=ordenar;
+// ---- balão de mensagens
+function chat(){if(!S)return;const ms=Object.keys(S.db).filter(k=>k[0]=="c").map(k=>S.db[k]).filter(x=>x&&typeof x.t=="string").sort((a,b)=>a.ts-b.ts).slice(-60),last=ms.length?ms[ms.length-1].ts:0,un=ms.filter(x=>x.p!=PID&&x.ts>(S.seen||0)).length;
+if(chatOpen&&(S.seen||0)<last){S.seen=last;save()}
+const b=$("dpbd");b.hidden=chatOpen||!un;b.textContent=un>9?"9+":un;
+$("dpcm").innerHTML=ms.length?ms.map(x=>`<div class="cm ${x.p==PID?"me":"ot"}"><small>${esc(x.p==PID?"Você":pessoa(x.p).nome)} · ${new Date(x.ts).toTimeString().slice(0,5)}</small>${esc(x.t)}</div>`).join(""):'<p class="m">Nenhuma mensagem ainda.</p>';
+if(chatOpen){const m=$("dpcm");m.scrollTop=m.scrollHeight}}
+window.dpChat=o=>{chatOpen=o;$("dpcp").hidden=!o;$("dpcb").hidden=o;chat();if(o)$("dpct").focus()};
+window.dpEnviar=()=>{const t=$("dpct").value.trim();if(!t||!S)return;$("dpct").value="";put("c/"+PID+"-"+rnd(5),{p:PID,t:t.slice(0,300)});chat();$("dpct").focus()};
 window.dpOpen=()=>{previa();$("dpin").hidden=!!S;$("dproom").hidden=!S;
  const me=ld("dp_eu",{});if(!$("dpnome").value)$("dpnome").value=me.nome||"";if(!$("dpmerc").value)$("dpmerc").value=me.mercado||"";
  if(S){$("dpc").textContent=S.code;connect();draw();status()}else{els={};$("dps").innerHTML=""}};
