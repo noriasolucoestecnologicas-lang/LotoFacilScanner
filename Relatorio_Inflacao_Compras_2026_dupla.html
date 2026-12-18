@@ -148,11 +148,11 @@ body.hzo #btnHamburguer{display:none}
 <div id="sbOv" onclick="toggleSidebar(false)"></div>
 <nav id="sidebar"><div class="sbh">Menu</div>
 <a href="#vale">🛒 COMPARAR PREÇO</a>
-<a href="#rel">📊 Ver relatório de inflação</a>
-<a href="#banco">🗄️ Banco de dados das compras</a>
 <a href="#lista">📝 CRIAR LISTA DE COMPRA</a>
 <a href="#dupla">🤝 COMPRA EM DUPLA</a>
-<a href="#nomes">🔤 NOMES E ABREVIAÇÕES</a></nav>
+<a href="#nomes">🔤 NOMES E ABREVIAÇÕES</a>
+<a href="#rel">📊 Ver relatório de inflação</a>
+<a href="#banco">🗄️ Banco de dados das compras</a></nav>
 <main id="v-lista" hidden>
 <h1>LISTA DE COMPRA</h1>
 <p class="sub">Monte a lista, marque o que já pegou e veja o histórico de preços de cada item.</p>
@@ -185,6 +185,8 @@ body.hzo #btnHamburguer{display:none}
 .dpg{margin-top:18px}.dpg h3{font-size:14px;margin:14px 0 8px}
 .dpg.ok{margin-top:40px;padding:10px;border:3px solid var(--dn);border-radius:16px;background:var(--dnb)}.dpg.ok .dph{background:var(--dn)}
 #dpst{font-size:13px;margin:0 0 10px}#dprep td,#dprep th{position:static}#dprep table{min-width:0}
+.dpecos{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:6px}.dpecos .v{font-size:26px;font-weight:700}.dpecos .v.dn{color:var(--dn)}.dpecos .v.up{color:var(--up)}#dprep td.up{color:var(--up);font-weight:700}
+.dpi.feito.caro{background:var(--upb);border:2px solid var(--up);opacity:.9}
 #dpchat{position:fixed;right:14px;bottom:14px;z-index:900}
 #dpcb{position:relative;width:56px;height:56px;border-radius:50%;border:none;background:var(--ac);color:var(--bg);font-size:26px;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer}
 #dpbd{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d93025;color:#fff;font:700 12px/20px sans-serif;font-style:normal;text-align:center;box-sizing:border-box}#dpbd[hidden],#dpcb[hidden]{display:none}
@@ -205,7 +207,7 @@ body.hzo #btnHamburguer{display:none}
 <div class="card"><div>Código: <b id="dpc" style="font-size:22px;letter-spacing:2px"></b></div><div id="dpquem" class="m"></div>
 <div class="bar"><button onclick="dpConvidar()">Enviar convite</button><button onclick="dpSair()">Sair da compra</button></div></div>
 <p id="dpst" role="status"></p>
-<div class="bar"><input id="dpnovo" placeholder="Adicionar item à compra" style="flex:1;width:auto"><button onclick="dpAdd()">Adicionar</button></div>
+<div class="card"><input id="dpnovo" type="search" placeholder="Pesquisar por nome ou código de barras (adicionar item à compra)" autocomplete="off" oninput="dpSug()" onkeydown="if(event.key=='Enter')dpEnter()"><div id="dpsg"></div></div>
 <div id="dps"></div>
 <h2>Relatório de economia</h2><div class="card" id="dprep"></div>
 <div id="dpchat"><button id="dpcb" onclick="dpChat(true)" title="Mensagens">💬<i id="dpbd" hidden></i></button>
@@ -290,8 +292,9 @@ if(window.matchMedia)matchMedia("(orientation:portrait)").addEventListener("chan
 function toggleSidebar(f){const on=f===undefined?!$("sidebar").classList.contains("on"):f;$("sidebar").classList.toggle("on",on);$("sbOv").classList.toggle("on",on)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function lModel(){const cs=VALL?cpsAll():cps(),my=multi(cs);return{cs,its:VALL?modelAll(cs):model(cs),lab:cs.map(c=>lb(c.d,my)+(VALL?" · "+st(c):""))}}
+const buscaIt=q=>{const{its}=lModel(),cd=/^\d{2,}$/.test(q),nq=nz(q);return its.filter(i=>cd?(i.b||"").replace(/\D/g,"").includes(q):nq&&nmz(q).split(/\s+/).every(w=>mm(i.n,w))).slice(0,8)};
 function lSug(){LPEND=null;const q=$("lq").value.trim(),box=$("lsg");if(!q){LSG=[];box.innerHTML="";return}
-const{its}=lModel(),cd=/^\d{2,}$/.test(q),nq=nz(q);LSG=its.filter(i=>cd?(i.b||"").replace(/\D/g,"").includes(q):nq&&nmz(q).split(/\s+/).every(w=>mm(i.n,w))).slice(0,8);
+LSG=buscaIt(q);
 box.innerHTML=LSG.map((i,x)=>{const a=i.p.filter(v=>v!=null);return `<button class="sg1" onclick="lAdd(${x})">${esc(i.n)}<small>${i.b||"sem código"} · último ${rs(a[a.length-1])}</small></button>`}).join("")+`<button class="sg1 nw" onclick="lAddNew()">＋ Adicionar “${esc(q)}” como item novo</button>`}
 const lSave=()=>(sv("lista",LISTA),window.dpSync&&dpSync()),lNew=(k,n,b,q)=>{LISTA.push({id:Date.now()+"_"+Math.floor(Math.random()*1e6),k,n,b,q:q>0?q:1,done:false});lSave();$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();$("lq").focus()};
 function lAdd(x){const i=LSG[x];if(!i)return;if(LISTA.some(l=>l.k==i.k)){$("lq").value="";LSG=[];$("lsg").innerHTML="";lRender();return}lAsk(i.k,i.n,i.b||"")}
@@ -512,7 +515,16 @@ window.dpSair=()=>{if(!confirm("Sair desta compra neste celular?"))return;const 
 window.dpConvidar=()=>{const link=/^http/.test(location.protocol)?location.href.split(/[?#]/)[0]+"?sala="+S.code+"#dupla":"";
  const text=`Vamos fazer a compra juntos! Código: ${S.code}${link?"\n"+link:""}`;
  if(navigator.share)navigator.share({text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert("Convite copiado."));else prompt("Copie o convite:",text)};
-window.dpAdd=()=>{const n=$("dpnovo").value.trim();if(!n||!S)return;$("dpnovo").value="";put("i/"+PID+"-"+rnd(5),{n,b:"",q:1})};
+let DPSG=[],DPP=null;
+window.dpSug=()=>{DPP=null;const q=$("dpnovo").value.trim(),box=$("dpsg");if(!q){DPSG=[];box.innerHTML="";return}DPSG=buscaIt(q);
+box.innerHTML=DPSG.map((i,x)=>{const a=i.p.filter(v=>v!=null);return `<button class="sg1" onclick="dpPick(${x})">${esc(i.n)}<small>${i.b||"sem código"} · último ${rs(a[a.length-1])}</small></button>`}).join("")+`<button class="sg1 nw" onclick="dpNovo()">＋ Adicionar “${esc(q)}” como item novo</button>`};
+function dpAsk(n,b){DPP={n,b};$("dpsg").innerHTML=`<div class="lask"><div><b>${esc(n)}</b>${b?` <small class="m">${esc(b)}</small>`:""}</div><label class="m">Quantidade <input id="dpqn" class="lqi" value="1" inputmode="decimal" onkeydown="if(event.key=='Enter')dpOk()"></label><div class="bar"><button class="pb pri" onclick="dpOk()">Adicionar à compra</button><button onclick="dpCan()">Cancelar</button></div></div>`;const e=$("dpqn");e.focus();if(e.select)e.select()}
+window.dpPick=x=>{const i=DPSG[x];if(i)dpAsk(i.n,i.b||"")};
+window.dpNovo=()=>{const q=$("dpnovo").value.trim();if(q)dpAsk(q,"")};
+window.dpOk=()=>{if(!DPP||!S)return;const p=DPP,q=fnum($("dpqn").value);if(Object.keys(S.db).some(k=>k[0]=="i"&&!S.db[k].del&&nome(S.db[k].n)==nome(p.n))){alert("Este item já está na compra.");return}
+DPP=null;DPSG=[];$("dpnovo").value="";$("dpsg").innerHTML="";put("i/"+PID+"-"+rnd(5),{n:p.n,b:p.b,q:q>0?q:1});$("dpnovo").focus()};
+window.dpCan=()=>{DPP=null;$("dpsg").innerHTML="";$("dpnovo").focus()};
+window.dpEnter=()=>{if(DPP)dpOk();else if(DPSG.length)dpPick(0);else dpNovo()};
 
 const precos=id=>Object.keys(S.db).filter(k=>k.startsWith("p/"+id+"/")).map(k=>({pid:k.split("/")[2],v:+S.db[k].v||0})).filter(x=>x.v>0);
 const pessoa=pid=>S.db["m/"+pid]||{nome:"Alguém",mercado:"?"};
@@ -524,6 +536,7 @@ function pegar(id){const ps=precos(id),meu=ps.find(x=>x.pid==PID);
  const ref=Math.max(...ps.map(x=>x.v));
  put("d/"+id,{by:PID,v:meu.v,q:+it.q||1,max:ref,min})}
 
+const caro=d=>!!(d&&d.by&&(+d.v||0)>(+d.min||+d.v||0)+1e-9);window.dpCaro=caro;
 function card(id){
  const e=document.createElement("div");e.className="card dpi";e.dataset.id=id;
  e.innerHTML=`<b class="n"></b> <span class="m q"></span><div class="dpps"></div><label>Preço no seu mercado (por unidade ou kg)<input inputmode="numeric" placeholder="R$ 0,00"></label><div class="bar"><button class="pb pri a"></button><button class="x">Remover</button></div>`;
@@ -546,7 +559,7 @@ function draw(){
   const id=k.slice(2),it=S.db[k];if(it.del){if(els[id]){els[id].remove();delete els[id]}return}
   const e=els[id]||card(id),ps=precos(id),d=S.db["d/"+id],feito=d&&d.by,min=ps.length?Math.min(...ps.map(x=>x.v)):0,meu=ps.find(x=>x.pid==PID);
   const sec=feito?"feito":ps.length<2?"falta":meu&&meu.v==min?"meu":meu?"outro":"falta";
-  e.classList.toggle("meu",sec=="meu");e.classList.toggle("feito",!!feito);
+  e.classList.toggle("meu",sec=="meu");e.classList.toggle("feito",!!feito);e.classList.toggle("caro",caro(d));
   e.querySelector(".n").textContent=it.n;e.querySelector(".q").textContent="× "+(it.q||1);
   e.querySelector(".dpps").innerHTML=gente.map(p=>{const x=ps.find(y=>y.pid==p),m=x&&ps.length>1&&x.v==min;return `<div class="dpp${m?" min":""}">${esc(p==PID?"Você":pessoa(p).nome)} · ${esc(pessoa(p).mercado)}<b>${money(x&&x.v)}</b>${m?"Menor preço":""}</div>`}).join("")+(feito?`<div class="dpp">Pego por ${esc(pessoa(d.by).nome)}<b>${rs(+d.v||0)}</b></div>`:"");
   const inp=e.querySelector("input");if(document.activeElement!==inp)inp.value=meu?rs(meu.v):"";
@@ -560,9 +573,10 @@ function draw(){
 function report(){
  let gasto=0,eco=0,perdeu=0;const por={},linhas=[];
  Object.keys(S.db).filter(k=>k[0]=="d").forEach(k=>{const d=S.db[k],it=S.db["i/"+k.slice(2)];if(!d.by||!it||it.del)return;
-  const q=+d.q||1,v=+d.v||0,g=v*q,ec=Math.max(0,(+d.max||v)-v)*q;gasto+=g;eco+=ec;perdeu+=Math.max(0,v-(+d.min||v))*q;
-  por[d.by]=(por[d.by]||0)+g;linhas.push(`<tr><td>${esc(it.n)}</td><td>${esc(pessoa(d.by).mercado)}</td><td>${rs(g)}</td><td>${rs(ec)}</td></tr>`)});
- $("dprep").innerHTML=linhas.length?`<div class="k">Economia até agora</div><div class="v">${rs(eco)}</div><div>Total gasto: <b>${rs(gasto)}</b>${perdeu?` · Pago acima do menor preço: <b>${rs(perdeu)}</b>`:""}</div><div class="m">${Object.entries(por).map(([p,g])=>esc(pessoa(p).nome)+": "+rs(g)).join(" · ")}</div><div style="overflow-x:auto"><table><tr><th>Item</th><th>Mercado</th><th>Pago</th><th>Economia</th></tr>${linhas.join("")}</table></div>`:'<p class="m">A economia aparece quando o primeiro item for pego.</p>'}
+  const q=+d.q||1,v=+d.v||0,g=v*q,ec=Math.max(0,(+d.max||v)-v)*q,pd=Math.max(0,v-(+d.min||v))*q;gasto+=g;eco+=ec;perdeu+=pd;
+  por[d.by]=(por[d.by]||0)+g;linhas.push(`<tr><td>${esc(it.n)}</td><td>${esc(pessoa(d.by).mercado)}</td><td>${rs(g)}</td><td>${rs(ec)}</td><td${pd?' class="up"':""}>${rs(pd)}</td></tr>`)});
+ $("dprep").innerHTML=linhas.length?`<div class="dpecos"><div><div class="k">Economizou</div><div class="v dn">${rs(eco)}</div></div><div><div class="k">Deixou de economizar</div><div class="v up">${rs(perdeu)}</div></div></div><div>Total gasto: <b>${rs(gasto)}</b></div><div class="m">${Object.entries(por).map(([p,g])=>esc(pessoa(p).nome)+": "+rs(g)).join(" · ")}</div><div style="overflow-x:auto"><table><tr><th>Item</th><th>Mercado</th><th>Pago</th><th>Economia</th><th>Deixou de economizar</th></tr>${linhas.join("")}</table></div>`:'<p class="m">A economia aparece quando o primeiro item for pego.</p>'}
+window.dpReport=report;
 
 const t0=id=>{const a=Object.keys(S.db).filter(k=>k.startsWith("p/"+id+"/")&&+S.db[k].v>0).map(k=>S.db[k].t0||S.db[k].ts);return a.length?Math.min(...a):9e15};
 function ordenar(c){if(!S)return;const nm=id=>nome((S.db["i/"+id]||{}).n||"");[...c.children].sort((a,b)=>t0(a.dataset.id)-t0(b.dataset.id)||(nm(a.dataset.id)<nm(b.dataset.id)?-1:1)).forEach((el,i)=>{if(c.children[i]!==el&&!el.contains(document.activeElement))c.insertBefore(el,c.children[i])})}
